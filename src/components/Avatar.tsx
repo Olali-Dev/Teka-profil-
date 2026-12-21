@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { BadgeCheck } from 'lucide-react';
+import { useResolvedMediaUrl } from './MediaDisplay';
 
 interface AvatarProps {
   src?: string;
+  mediaKey?: string;
   alt: string;
   initials: string;
   tone?: string;
@@ -20,6 +22,7 @@ const SIZE_CLASSES: Record<NonNullable<AvatarProps['size']>, string> = {
 
 export const Avatar: React.FC<AvatarProps> = ({
   src,
+  mediaKey,
   alt,
   initials,
   tone = 'bg-[#0B1526] text-white',
@@ -28,12 +31,13 @@ export const Avatar: React.FC<AvatarProps> = ({
   isPremium = false,
 }) => {
   const [failed, setFailed] = useState(false);
+  const resolved = useResolvedMediaUrl(src, mediaKey);
 
   return (
     <div className={`relative shrink-0 ${SIZE_CLASSES[size]}`}>
-      {src && !failed ? (
+      {resolved && !failed ? (
         <img
-          src={src}
+          src={resolved}
           alt={alt}
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}

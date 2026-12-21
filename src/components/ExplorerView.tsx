@@ -393,6 +393,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
                     <div className="flex items-start gap-4">
                       <Avatar
                         src={profile.avatarUrl}
+                        mediaKey={profile.avatarMediaKey}
                         alt={profile.name}
                         initials={profile.initials}
                         tone={profile.monogramTone}

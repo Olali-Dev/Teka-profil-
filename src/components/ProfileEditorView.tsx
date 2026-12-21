@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Check, CreditCard, Eye, Plus, Trash2 } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Camera, Check, CreditCard, Eye, Plus, Trash2 } from 'lucide-react';
 import {
   AvailabilityStatus,
   CurrencyCode,
@@ -18,7 +18,14 @@ import {
   RDC_PROVINCE_NAMES,
   formatMoney,
 } from '../data/rdcData';
+import {
+  compressImageToDataUrl,
+  deleteMediaBlob,
+  saveMediaBlob,
+  validateUploadFile,
+} from '../store/mediaStore';
 import { Avatar } from './Avatar';
+import { CoverBanner } from './MediaDisplay';
 
 interface ProfileEditorViewProps {
   profile: TalentProfile;
@@ -68,6 +75,79 @@ export const ProfileEditorView: React.FC<ProfileEditorViewProps> = ({
   const [newPfSummary, setNewPfSummary] = useState('');
 
   const [savedNotice, setSavedNotice] = useState(false);
+  const [mediaError, setMediaError] = useState('');
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
+
+  const handleUploadAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const err = validateUploadFile(file, 'image');
+    if (err) {
+      setMediaError(err);
+      e.target.value = '';
+      return;
+    }
+    setUploadingAvatar(true);
+    setMediaError('');
+    try {
+      const key = `avatar-${profile.id}-${Date.now()}`;
+      const dataUrl = await compressImageToDataUrl(file, 640, 0.88);
+      await saveMediaBlob(key, file);
+      if (profile.avatarMediaKey) {
+        await deleteMediaBlob(profile.avatarMediaKey).catch(() => {});
+      }
+      onSave({ avatarUrl: dataUrl, avatarMediaKey: key });
+    } catch {
+      setMediaError('Impossible d’enregistrer la photo de profil.');
+    } finally {
+      setUploadingAvatar(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleUploadCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const err = validateUploadFile(file, 'image');
+    if (err) {
+      setMediaError(err);
+      e.target.value = '';
+      return;
+    }
+    setUploadingCover(true);
+    setMediaError('');
+    try {
+      const key = `cover-${profile.id}-${Date.now()}`;
+      const dataUrl = await compressImageToDataUrl(file, 1600, 0.84);
+      await saveMediaBlob(key, file);
+      if (profile.coverMediaKey) {
+        await deleteMediaBlob(profile.coverMediaKey).catch(() => {});
+      }
+      onSave({ coverUrl: dataUrl, coverMediaKey: key });
+    } catch {
+      setMediaError('Impossible d’enregistrer la photo de couverture.');
+    } finally {
+      setUploadingCover(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    if (profile.avatarMediaKey) {
+      await deleteMediaBlob(profile.avatarMediaKey).catch(() => {});
+    }
+    onSave({ avatarUrl: undefined, avatarMediaKey: undefined });
+  };
+
+  const handleRemoveCover = async () => {
+    if (profile.coverMediaKey) {
+      await deleteMediaBlob(profile.coverMediaKey).catch(() => {});
+    }
+    onSave({ coverUrl: undefined, coverMediaKey: undefined });
+  };
 
   const activePlan = useMemo(
     () => PREMIUM_PLANS.find((p) => p.id === subscription.planId) ?? PREMIUM_PLANS[0],
@@ -158,72 +238,155 @@ export const ProfileEditorView: React.FC<ProfileEditorViewProps> = ({
   return (
     <div className="mx-auto max-w-[1120px] px-4 sm:px-6 lg:px-8 pb-20 pt-8 sm:pt-10 space-y-8">
       <form onSubmit={handleSave} className="space-y-8">
-        {/* Header Row */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E2E8F0] pb-6">
-          <div className="flex items-center gap-4">
-            <Avatar
-              src={profile.avatarUrl}
-              alt={name}
-              initials={profile.initials}
-              tone={profile.monogramTone}
-              size="lg"
-              verified={profile.verified}
-              isPremium={profile.isPremium}
-            />
-            <div>
-              <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#0B1526]">
-                Mon profil professionnel
-              </h1>
-              <p className="mt-0.5 text-sm text-[#64748B]">
-                Détaillez vos compétences, votre province en RDC, vos réalisations et vos tarifs USD / FC.
-              </p>
+        {/* Cover & Avatar Header Card */}
+        <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
+          <CoverBanner
+            coverUrl={profile.coverUrl}
+            coverMediaKey={profile.coverMediaKey}
+            alt={`Photo de couverture de ${name}`}
+            className="h-44 sm:h-56"
+          >
+            <div className="absolute right-4 bottom-4 flex items-center gap-2">
+              <input
+                ref={coverInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className="hidden"
+                onChange={handleUploadCover}
+              />
+              {(profile.coverUrl || profile.coverMediaKey) && (
+                <button
+                  type="button"
+                  onClick={handleRemoveCover}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1526]/75 px-3 py-2 text-xs font-medium text-white hover:bg-[#CE1021] cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">Retirer</span>
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={uploadingCover}
+                onClick={() => coverInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/95 px-3.5 py-2 text-xs font-medium text-[#0B1526] hover:bg-white cursor-pointer"
+              >
+                <Camera className="h-3.5 w-3.5 text-[#0052A3]" aria-hidden="true" />
+                <span>
+                  {uploadingCover
+                    ? 'Envoi…'
+                    : profile.coverUrl || profile.coverMediaKey
+                      ? 'Changer la couverture'
+                      : 'Ajouter une couverture'}
+                </span>
+              </button>
+            </div>
+          </CoverBanner>
+
+          <div className="px-6 pb-6 pt-3 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="flex items-end gap-4">
+              <div className="relative -mt-14 sm:-mt-16 shrink-0">
+                <Avatar
+                  src={profile.avatarUrl}
+                  mediaKey={profile.avatarMediaKey}
+                  alt={name}
+                  initials={profile.initials}
+                  tone={profile.monogramTone}
+                  size="xl"
+                  verified={profile.verified}
+                  isPremium={profile.isPremium}
+                />
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="hidden"
+                  onChange={handleUploadAvatar}
+                />
+                <button
+                  type="button"
+                  disabled={uploadingAvatar}
+                  onClick={() => avatarInputRef.current?.click()}
+                  title="Changer la photo de profil"
+                  aria-label="Changer la photo de profil"
+                  className="absolute -top-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#0052A3] text-white hover:bg-[#003E7E] cursor-pointer"
+                >
+                  <Camera className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <div className="pb-1">
+                <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-[#0B1526]">
+                  Mon profil professionnel
+                </h1>
+                <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#64748B]">
+                  <button
+                    type="button"
+                    onClick={() => avatarInputRef.current?.click()}
+                    className="font-medium text-[#0052A3] hover:underline cursor-pointer"
+                  >
+                    {uploadingAvatar ? 'Chargement…' : 'Importer une photo de profil'}
+                  </button>
+                  {(profile.avatarUrl || profile.avatarMediaKey) && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveAvatar}
+                      className="text-[#CE1021] hover:underline cursor-pointer"
+                    >
+                      Supprimer la photo
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() =>
+                  onPreview({
+                    ...profile,
+                    name,
+                    headline,
+                    category,
+                    province,
+                    location,
+                    commune: commune || undefined,
+                    country: 'RD Congo',
+                    availability,
+                    workModes,
+                    rateNumericUsd,
+                    rateUnit,
+                    rateLabel: `${formatMoney(rateNumericUsd, currency, exchangeRateCdf)} ${rateUnit}`,
+                    yearsExperience,
+                    bio,
+                    skills,
+                    portfolio,
+                    languages: languagesText.split(',').map((l) => l.trim()).filter(Boolean),
+                  })
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-medium text-[#0B1526] hover:border-[#0052A3] hover:text-[#0052A3] cursor-pointer whitespace-nowrap"
+              >
+                <Eye className="h-4 w-4" aria-hidden="true" />
+                <span>Prévisualiser</span>
+              </button>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0052A3] px-5 py-2 text-sm font-medium text-white hover:bg-[#003E7E] cursor-pointer whitespace-nowrap"
+              >
+                {savedNotice ? (
+                  <>
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                    <span>Enregistré</span>
+                  </>
+                ) : (
+                  <span>Enregistrer</span>
+                )}
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() =>
-                onPreview({
-                  ...profile,
-                  name,
-                  headline,
-                  category,
-                  province,
-                  location,
-                  commune: commune || undefined,
-                  country: 'RD Congo',
-                  availability,
-                  workModes,
-                  rateNumericUsd,
-                  rateUnit,
-                  rateLabel: `${formatMoney(rateNumericUsd, currency, exchangeRateCdf)} ${rateUnit}`,
-                  yearsExperience,
-                  bio,
-                  skills,
-                  portfolio,
-                  languages: languagesText.split(',').map((l) => l.trim()).filter(Boolean),
-                })
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-medium text-[#0B1526] hover:border-[#0052A3] hover:text-[#0052A3] cursor-pointer whitespace-nowrap"
-            >
-              <Eye className="h-4 w-4" aria-hidden="true" />
-              <span>Prévisualiser</span>
-            </button>
-            <button
-              type="submit"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0052A3] px-5 py-2 text-sm font-medium text-white hover:bg-[#003E7E] cursor-pointer whitespace-nowrap"
-            >
-              {savedNotice ? (
-                <>
-                  <Check className="h-4 w-4" aria-hidden="true" />
-                  <span>Enregistré</span>
-                </>
-              ) : (
-                <span>Enregistrer</span>
-              )}
-            </button>
-          </div>
+          {mediaError && (
+            <p className="px-6 pb-4 text-xs font-medium text-[#CE1021]">{mediaError}</p>
+          )}
         </div>
 
         {/* Completion Progress */}

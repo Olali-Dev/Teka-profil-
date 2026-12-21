@@ -6,6 +6,8 @@ import {
   ChatAttachment,
   ConnectionStatus,
   CurrencyCode,
+  FeedMediaItem,
+  FeedPost,
   Opportunity,
   PaymentMethod,
   PaymentTransaction,
@@ -38,6 +40,9 @@ function loadInitialState(): TekaState {
       exchangeRateCdf: parsed.exchangeRateCdf || DEFAULT_USD_TO_CDF,
       currency: parsed.currency || CurrencyCode.USD,
       subscription: parsed.subscription || INITIAL_STATE.subscription,
+      feedPosts: Array.isArray(parsed.feedPosts)
+        ? parsed.feedPosts
+        : INITIAL_STATE.feedPosts,
       transactions: Array.isArray(parsed.transactions)
         ? parsed.transactions
         : INITIAL_STATE.transactions,
@@ -115,6 +120,9 @@ export function useTekaStore() {
       method: PaymentMethod;
       accountRaw: string;
       currencyPaid: CurrencyCode;
+      reference?: string;
+      isSimulation?: boolean;
+      provider?: string;
     }): PaymentTransaction | null => {
       const plan = PREMIUM_PLANS.find((p) => p.id === payload.planId);
       const methodSpec = PAYMENT_METHODS.find((m) => m.id === payload.method);
@@ -131,9 +139,10 @@ export function useTekaStore() {
       }
 
       const refNumber = String(Math.floor(1000 + Math.random() * 8999));
+      const isSim = Boolean(payload.isSimulation);
       const tx: PaymentTransaction = {
         id: `tx-${Date.now()}`,
-        reference: `TP-RDC-2026-${refNumber}`,
+        reference: payload.reference || `TP-RDC-2026-${refNumber}`,
         planId: plan.id,
         planName: `TEKA PROFIL ${plan.name}`,
         billingCycle: payload.billingCycle,
@@ -143,7 +152,9 @@ export function useTekaStore() {
         amountUsd,
         amountCdf,
         currencyPaid: payload.currencyPaid,
-        status: 'Confirmé',
+        status: isSim ? 'Simulation locale (sans débit)' : 'Confirmé',
+        isSimulation: isSim,
+        provider: payload.provider,
         createdAt: formatDateFr(now),
       };
 
@@ -165,15 +176,18 @@ export function useTekaStore() {
             id: `act-${Date.now()}`,
             date: 'Aujourd’hui',
             actor: currentUser.name,
-            action: `Abonnement activé : ${plan.name} (${methodSpec.label})`,
+            action: isSim
+              ? `Test local Premium (sans débit) : ${plan.name}`
+              : `Abonnement activé : ${plan.name} (${methodSpec.label})`,
             category: currentUser.category,
             province: currentUser.province,
             status: 'Validé',
-            impactValue:
-              payload.currencyPaid === CurrencyCode.CDF
+            impactValue: isSim
+              ? 'Simulation'
+              : payload.currencyPaid === CurrencyCode.CDF
                 ? `${amountCdf.toLocaleString('fr-FR')} FC`
                 : `${amountUsd} $`,
-            amountUsd,
+            amountUsd: isSim ? 0 : amountUsd,
           },
           ...prev.activityLog,
         ],
@@ -205,6 +219,105 @@ export function useTekaStore() {
       ),
     }));
   }, []);
+
+  const addFeedPost = useCallback(
+    (payload: { text: string; media: FeedMediaItem[]; category: TalentCategory; province: string; location: string }) => {
+      const newPost: FeedPost = {
+        id: `post-${Date.now()}`,
+        authorId: state.currentUserId,
+        category: payload.category,
+        province: payload.province,
+        location: payload.location,
+        text: payload.text.trim(),
+        media: payload.media,
+        createdAt: `À l’instant · ${getTimeLabel()}`,
+        likes: 0,
+        likedByMe: false,
+        savedByMe: false,
+        comments: [],
+      };
+      setState((prev) => ({
+        ...prev,
+        feedPosts: [newPost, ...prev.feedPosts],
+        activityLog: [
+          {
+            id: `act-${Date.now()}`,
+            date: 'Aujourd’hui',
+            actor: currentUser.name,
+            action:
+              payload.media.length > 0
+                ? `Publication partagée (${payload.media.length} média${payload.media.length > 1 ? 's' : ''})`
+                : 'Publication publiée sur le fil',
+            category: payload.category,
+            province: payload.province,
+            status: 'Actif',
+            impactValue: 'Fil RDC',
+          },
+          ...prev.activityLog,
+        ],
+      }));
+      return newPost;
+    },
+    [currentUser.name, state.currentUserId]
+  );
+
+  const deleteFeedPost = useCallback((postId: string) => {
+    setState((prev) => ({
+      ...prev,
+      feedPosts: prev.feedPosts.filter((p) => p.id !== postId),
+    }));
+  }, []);
+
+  const toggleLikePost = useCallback((postId: string) => {
+    setState((prev) => ({
+      ...prev,
+      feedPosts: prev.feedPosts.map((p) => {
+        if (p.id !== postId) return p;
+        const nextLiked = !p.likedByMe;
+        return {
+          ...p,
+          likedByMe: nextLiked,
+          likes: Math.max(0, p.likes + (nextLiked ? 1 : -1)),
+        };
+      }),
+    }));
+  }, []);
+
+  const toggleSavePost = useCallback((postId: string) => {
+    setState((prev) => ({
+      ...prev,
+      feedPosts: prev.feedPosts.map((p) =>
+        p.id === postId ? { ...p, savedByMe: !p.savedByMe } : p
+      ),
+    }));
+  }, []);
+
+  const addPostComment = useCallback(
+    (postId: string, text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      setState((prev) => ({
+        ...prev,
+        feedPosts: prev.feedPosts.map((p) =>
+          p.id === postId
+            ? {
+                ...p,
+                comments: [
+                  ...p.comments,
+                  {
+                    id: `cmt-${Date.now()}`,
+                    authorId: prev.currentUserId,
+                    text: trimmed,
+                    createdAt: `À l’instant · ${getTimeLabel()}`,
+                  },
+                ],
+              }
+            : p
+        ),
+      }));
+    },
+    []
+  );
 
   const recordProfileView = useCallback((profileId: string) => {
     setState((prev) => {
@@ -599,6 +712,11 @@ export function useTekaStore() {
     activatePremium,
     cancelPremium,
     updateCurrentUserProfile,
+    addFeedPost,
+    deleteFeedPost,
+    toggleLikePost,
+    toggleSavePost,
+    addPostComment,
     recordProfileView,
     toggleSaveOpportunity,
     publishOpportunity,

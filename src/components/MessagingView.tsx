@@ -174,6 +174,7 @@ export const MessagingView: React.FC<MessagingViewProps> = ({
                       <div className="flex items-center gap-3.5 min-w-0">
                         <Avatar
                           src={other.avatarUrl}
+                          mediaKey={other.avatarMediaKey}
                           alt={other.name}
                           initials={other.initials}
                           tone={other.monogramTone}
@@ -310,6 +311,7 @@ export const MessagingView: React.FC<MessagingViewProps> = ({
                     >
                       <Avatar
                         src={other.avatarUrl}
+                        mediaKey={other.avatarMediaKey}
                         alt={other.name}
                         initials={other.initials}
                         tone={other.monogramTone}
@@ -358,6 +360,7 @@ export const MessagingView: React.FC<MessagingViewProps> = ({
                         {other && (
                           <Avatar
                             src={other.avatarUrl}
+                            mediaKey={other.avatarMediaKey}
                             alt={other.name}
                             initials={other.initials}
                             tone={other.monogramTone}

@@ -12,6 +12,7 @@ import {
 import { CurrencyCode, TalentProfile } from '../types';
 import { formatMoney } from '../data/rdcData';
 import { Avatar } from './Avatar';
+import { CoverBanner } from './MediaDisplay';
 
 interface ProfileDetailModalProps {
   profile: TalentProfile | null;
@@ -107,18 +108,28 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-6 sm:px-8 sm:py-8 space-y-8">
+        <div className="flex-1 overflow-y-auto">
+          <CoverBanner
+            coverUrl={profile.coverUrl}
+            coverMediaKey={profile.coverMediaKey}
+            alt={`Couverture de ${profile.name}`}
+            className="h-36 sm:h-44"
+          />
+          <div className="px-6 py-6 sm:px-8 sm:py-6 space-y-8">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6">
             <div className="flex items-start gap-5">
-              <Avatar
-                src={profile.avatarUrl}
-                alt={profile.name}
-                initials={profile.initials}
-                tone={profile.monogramTone}
-                size="xl"
-                verified={profile.verified}
-                isPremium={profile.isPremium}
-              />
+              <div className="-mt-14 sm:-mt-16 shrink-0">
+                <Avatar
+                  src={profile.avatarUrl}
+                  mediaKey={profile.avatarMediaKey}
+                  alt={profile.name}
+                  initials={profile.initials}
+                  tone={profile.monogramTone}
+                  size="xl"
+                  verified={profile.verified}
+                  isPremium={profile.isPremium}
+                />
+              </div>
               <div className="space-y-1.5">
                 <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#0B1526]">
                   {profile.name}
@@ -401,6 +412,7 @@ export const ProfileDetailModal: React.FC<ProfileDetailModalProps> = ({
                 </p>
               </div>
             </aside>
+          </div>
           </div>
         </div>
       </div>

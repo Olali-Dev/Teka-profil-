@@ -10,11 +10,11 @@ interface HeaderProps {
 }
 
 const NAV_ITEMS: { id: NavTab; label: string }[] = [
-  { id: NavTab.EXPLORER, label: 'Explorer' },
+  { id: NavTab.FEED, label: 'Actualités' },
+  { id: NavTab.EXPLORER, label: 'Talents' },
   { id: NavTab.OPPORTUNITIES, label: 'Opportunités' },
   { id: NavTab.MESSAGING, label: 'Messagerie' },
   { id: NavTab.ANALYTICS, label: 'Analytique' },
-  { id: NavTab.PROFILE, label: 'Mon profil' },
 ];
 
 export const Header: React.FC<HeaderProps> = ({

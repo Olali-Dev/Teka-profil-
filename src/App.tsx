@@ -1,8 +1,16 @@
-import { useState, useCallback } from 'react';
-import { BarChart3, Briefcase, Compass, MessageSquare, User } from 'lucide-react';
-import { NavTab, Opportunity, TalentProfile } from './types';
+import { useState, useCallback, useEffect } from 'react';
+import { Briefcase, Compass, MessageSquare, Newspaper, User } from 'lucide-react';
+import {
+  BillingCycle,
+  NavTab,
+  Opportunity,
+  PaymentMethod,
+  PremiumPlanId,
+  TalentProfile,
+} from './types';
 import { useTekaStore } from './store/useTekaStore';
 import { Header } from './components/Header';
+import { FeedView } from './components/FeedView';
 import { ExplorerView } from './components/ExplorerView';
 import { OpportunitiesView } from './components/OpportunitiesView';
 import { MessagingView } from './components/MessagingView';
@@ -13,16 +21,16 @@ import { PublishOpportunityModal } from './components/PublishOpportunityModal';
 import { PremiumModal } from './components/PremiumModal';
 
 const MOBILE_NAV: { id: NavTab; label: string; icon: typeof Compass }[] = [
-  { id: NavTab.EXPLORER, label: 'Explorer', icon: Compass },
+  { id: NavTab.FEED, label: 'Fil', icon: Newspaper },
+  { id: NavTab.EXPLORER, label: 'Talents', icon: Compass },
   { id: NavTab.OPPORTUNITIES, label: 'Offres', icon: Briefcase },
   { id: NavTab.MESSAGING, label: 'Messages', icon: MessageSquare },
-  { id: NavTab.ANALYTICS, label: 'Stats', icon: BarChart3 },
   { id: NavTab.PROFILE, label: 'Profil', icon: User },
 ];
 
 export default function App() {
   const store = useTekaStore();
-  const [activeTab, setActiveTab] = useState<NavTab>(NavTab.EXPLORER);
+  const [activeTab, setActiveTab] = useState<NavTab>(NavTab.FEED);
   const [selectedProfile, setSelectedProfile] = useState<TalentProfile | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
   const [premiumOpen, setPremiumOpen] = useState(false);
@@ -35,7 +43,58 @@ export default function App() {
     setToast(message);
     window.setTimeout(() => {
       setToast((curr) => (curr === message ? null : curr));
-    }, 3200);
+    }, 3600);
+  }, []);
+
+  // Verify returning payment redirects (?payment_ref=...) against the server
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get('payment_ref');
+    if (!ref || !/^[A-Za-z0-9\-]{6,64}$/.test(ref)) return;
+
+    fetch(`/api/payments/status/${encodeURIComponent(ref)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const tx = data?.transaction;
+        if (!tx) return;
+        if (tx.status === 'confirmed') {
+          store.activatePremium({
+            planId:
+              tx.planId === PremiumPlanId.ENTERPRISE
+                ? PremiumPlanId.ENTERPRISE
+                : PremiumPlanId.TALENT_PRO,
+            billingCycle:
+              tx.billingCycle === BillingCycle.ANNUAL
+                ? BillingCycle.ANNUAL
+                : BillingCycle.MONTHLY,
+            method: (Object.values(PaymentMethod).includes(tx.method)
+              ? tx.method
+              : PaymentMethod.MPESA) as PaymentMethod,
+            accountRaw: '••••',
+            currencyPaid: store.state.currency,
+            reference: tx.reference,
+            provider: tx.provider,
+            isSimulation: false,
+          });
+          showToast(`Paiement vérifié (${tx.reference}) : compte Premium activé.`);
+        } else if (tx.status === 'failed') {
+          showToast('Le paiement n’a pas abouti ou a été annulé.');
+        } else {
+          showToast(`Paiement ${tx.reference} en attente de confirmation.`);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        params.delete('payment_ref');
+        params.delete('status');
+        const nextUrl =
+          window.location.pathname +
+          (params.toString() ? `?${params.toString()}` : '') +
+          window.location.hash;
+        window.history.replaceState({}, '', nextUrl);
+      });
+    // Run once on initial mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleSelectTab = (tab: NavTab) => {
@@ -104,6 +163,27 @@ export default function App() {
       />
 
       <main className="flex-1 pb-16 md:pb-0">
+        {activeTab === NavTab.FEED && (
+          <FeedView
+            currentUser={store.currentUser}
+            profiles={store.state.profiles}
+            posts={store.state.feedPosts}
+            opportunities={store.state.opportunities}
+            currentPlanId={store.state.subscription.planId}
+            onAddPost={store.addFeedPost}
+            onDeletePost={store.deleteFeedPost}
+            onToggleLike={store.toggleLikePost}
+            onToggleSave={store.toggleSavePost}
+            onAddComment={store.addPostComment}
+            onViewProfile={handleViewProfile}
+            onGoToProfileEditor={() => handleSelectTab(NavTab.PROFILE)}
+            onGoToOpportunities={() => handleSelectTab(NavTab.OPPORTUNITIES)}
+            onGoToExplorer={() => handleSelectTab(NavTab.EXPLORER)}
+            onOpenPremium={() => setPremiumOpen(true)}
+            onNotify={showToast}
+          />
+        )}
+
         {activeTab === NavTab.EXPLORER && (
           <ExplorerView
             profiles={store.state.profiles}
@@ -217,6 +297,13 @@ export default function App() {
           <div className="flex items-center gap-6">
             <button
               type="button"
+              onClick={() => handleSelectTab(NavTab.FEED)}
+              className="hover:text-[#0052A3] cursor-pointer"
+            >
+              Actualités
+            </button>
+            <button
+              type="button"
               onClick={() => handleSelectTab(NavTab.EXPLORER)}
               className="hover:text-[#0052A3] cursor-pointer"
             >
@@ -304,7 +391,13 @@ export default function App() {
         onClose={() => setPremiumOpen(false)}
         onConfirmPayment={(payload) => {
           const tx = store.activatePremium(payload);
-          if (tx) showToast(`Paiement confirmé : ${tx.planName} activé.`);
+          if (tx) {
+            showToast(
+              tx.isSimulation
+                ? `Simulation locale activée : ${tx.planName} (aucun débit réel).`
+                : `Paiement confirmé : ${tx.planName} activé.`
+            );
+          }
           return tx;
         }}
       />

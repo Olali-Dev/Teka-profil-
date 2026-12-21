@@ -643,6 +643,97 @@ export const INITIAL_STATE: TekaState = {
       satisfactionLabel: '4,8 / 5 sur 16 avis',
     },
   ],
+  feedPosts: [
+    {
+      id: 'post-1',
+      authorId: 'p-ines',
+      category: TalentCategory.INFLUENCER,
+      province: 'Kinshasa',
+      location: 'Kinshasa (Ngaliema)',
+      text: 'Clôture d’une semaine intense de tournage à Gombe et Ngaliema avec une équipe 100 % congolaise. Notre nouvelle étude de cas sur les campagnes Mobile Money en RDC est disponible ci-dessous pour les marques et agences intéressées par Q1 2027.',
+      media: [
+        {
+          id: 'pm-1',
+          kind: 'image',
+          name: 'Tournage_Campagne_Kinshasa.jpg',
+          mimeType: 'image/jpeg',
+          sizeLabel: '1,2 Mo',
+          url: '/src/assets/images/hero_teka_network_1797880393255.jpg',
+        },
+        {
+          id: 'pm-2',
+          kind: 'document',
+          name: 'Media_Kit_Benedicte_Ilunga_RDC_2027.pdf',
+          mimeType: 'application/pdf',
+          sizeLabel: '1,8 Mo',
+        },
+      ],
+      createdAt: 'Il y a 2 heures',
+      likes: 48,
+      comments: [
+        {
+          id: 'c-1',
+          authorId: 'p-maison-verre',
+          text: 'Superbe initiative Bénédicte ! Nous venons de télécharger le media kit pour notre prochain appel d’offres.',
+          createdAt: 'Il y a 1 heure',
+        },
+        {
+          id: 'c-2',
+          authorId: 'me-user',
+          text: 'Très beau rendu visuel, hâte de collaborer sur la version interactive.',
+          createdAt: 'Il y a 35 min',
+        },
+      ],
+    },
+    {
+      id: 'post-2',
+      authorId: 'p-marc',
+      category: TalentCategory.ACTOR,
+      province: 'Haut-Katanga',
+      location: 'Lubumbashi',
+      text: 'Les répétitions de la tournée « Mboka » avancent très bien à Lubumbashi ! Nous passons par Kinshasa, Goma et Bukavu début 2027. Les organisateurs culturels et entreprises peuvent me contacter directement via la messagerie sécurisée TEKA PROFIL.',
+      media: [
+        {
+          id: 'pm-3',
+          kind: 'image',
+          name: 'Portrait_Scene_Tresor_Kabongo.jpg',
+          mimeType: 'image/jpeg',
+          sizeLabel: '940 Ko',
+          url: '/src/assets/images/portrait_actor_marc_1797880392836.jpg',
+        },
+      ],
+      createdAt: 'Hier à 18:15',
+      likes: 63,
+      comments: [
+        {
+          id: 'c-3',
+          authorId: 'p-patrice',
+          text: 'Force à toute l’équipe ! Si vous passez à Bandalungwa on est là pour la première.',
+          createdAt: 'Hier à 20:02',
+        },
+      ],
+    },
+    {
+      id: 'post-3',
+      authorId: 'p-karim',
+      category: TalentCategory.COACH,
+      province: 'Lualaba',
+      location: 'Kolwezi',
+      text: 'Je partage gratuitement le guide pratique de structuration tarifaire en USD ($) et Franc congolais (FC) destiné aux jeunes entrepreneurs, coachs et créateurs des 26 provinces de la RDC.',
+      media: [
+        {
+          id: 'pm-4',
+          kind: 'document',
+          name: 'Guide_Tarification_USD_CDF_RDC_2027.pdf',
+          mimeType: 'application/pdf',
+          sizeLabel: '620 Ko',
+        },
+      ],
+      createdAt: '19 déc. 2026',
+      likes: 91,
+      comments: [],
+    },
+  ],
   opportunities: [
     {
       id: 'opp-1',

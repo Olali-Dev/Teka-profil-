@@ -1,4 +1,5 @@
 export enum NavTab {
+  FEED = 'feed',
   EXPLORER = 'explorer',
   OPPORTUNITIES = 'opportunities',
   MESSAGING = 'messaging',
@@ -133,6 +134,9 @@ export interface TalentProfile {
   commune?: string;
   country: string;
   avatarUrl?: string;
+  avatarMediaKey?: string;
+  coverUrl?: string;
+  coverMediaKey?: string;
   initials: string;
   monogramTone: string;
   availability: AvailabilityStatus;
@@ -251,7 +255,9 @@ export interface PaymentTransaction {
   amountUsd: number;
   amountCdf: number;
   currencyPaid: CurrencyCode;
-  status: 'Confirmé' | 'En cours';
+  status: 'Confirmé' | 'En cours' | 'Simulation locale (sans débit)';
+  isSimulation?: boolean;
+  provider?: string;
   createdAt: string;
 }
 
@@ -263,12 +269,45 @@ export interface SubscriptionState {
   lastMethod?: PaymentMethod;
 }
 
+export interface FeedMediaItem {
+  id: string;
+  kind: 'image' | 'video' | 'document';
+  name: string;
+  mimeType: string;
+  sizeLabel: string;
+  url?: string;
+  mediaKey?: string;
+}
+
+export interface FeedComment {
+  id: string;
+  authorId: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface FeedPost {
+  id: string;
+  authorId: string;
+  category: TalentCategory;
+  province: string;
+  location: string;
+  text: string;
+  media: FeedMediaItem[];
+  createdAt: string;
+  likes: number;
+  likedByMe?: boolean;
+  savedByMe?: boolean;
+  comments: FeedComment[];
+}
+
 export interface TekaState {
   currentUserId: string;
   currency: CurrencyCode;
   exchangeRateCdf: number;
   subscription: SubscriptionState;
   transactions: PaymentTransaction[];
+  feedPosts: FeedPost[];
   profiles: TalentProfile[];
   opportunities: Opportunity[];
   savedOpportunityIds: string[];
