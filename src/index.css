@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Palette identitaire RD Congo (raffinement exécutif 60-30-10) */
+  --color-canvas: #f6f8fb;
+  --color-surface: #ffffff;
+  --color-ink: #0b1526;
+  --color-ink-secondary: #42526b;
+  --color-ink-muted: #64748b;
+  --color-hairline: #e2e8f0;
+
+  /* Bleu Congo (accent principal 10%) */
+  --color-accent: #0052a3;
+  --color-accent-hover: #003e7e;
+  --color-accent-soft: #eef5fc;
+
+  /* Or RDC (accents secondaires maîtrisés) */
+  --color-rdc-gold: #f7d618;
+  --color-rdc-gold-ink: #8a6400;
+  --color-rdc-gold-soft: #fef9e6;
+
+  /* Rouge RDC (signalétique sobre) */
+  --color-rdc-red: #ce1021;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    scroll-behavior: smooth;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+.rdc-tricolor-bar {
+  background: linear-gradient(
+    90deg,
+    #0052a3 0%,
+    #0052a3 64%,
+    #f7d618 64%,
+    #f7d618 82%,
+    #ce1021 82%,
+    #ce1021 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
